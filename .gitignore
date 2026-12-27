@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.pt
+*.pth
+*.safetensors
+*.glb
+*.npz
+*.mp4
+*.zip
+*.7z

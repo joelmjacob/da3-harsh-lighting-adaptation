@@ -1,0 +1,420 @@
+{
+  "stage": "step5b_realistic",
+  "best_step": 60,
+  "elapsed_s": 300.6,
+  "peak_vram_gb": 2.37,
+  "cross_benchmark": {
+    "frozen": {
+      "realistic": 0.0417,
+      "legacy_oval": 0.0568
+    },
+    "step5a_anchored": {
+      "realistic": 0.0397,
+      "legacy_oval": 0.0536
+    },
+    "step5b_realistic": {
+      "realistic": 0.0414,
+      "legacy_oval": 0.0566
+    }
+  },
+  "history": [
+    {
+      "step": 20,
+      "lr_head": 3.7853205830386207e-06,
+      "tr_loss": 0.1696,
+      "froz": 0.0417,
+      "ft_head": 0.0414,
+      "ft_full": 0.0415
+    },
+    {
+      "step": 40,
+      "lr_head": 2.5112352664823954e-06,
+      "tr_loss": 0.1686,
+      "froz": 0.0417,
+      "ft_head": 0.042,
+      "ft_full": 0.042
+    },
+    {
+      "step": 60,
+      "lr_head": 9.433532848834307e-07,
+      "tr_loss": 0.0899,
+      "froz": 0.0417,
+      "ft_head": 0.0414,
+      "ft_full": 0.0414
+    },
+    {
+      "step": 80,
+      "lr_head": 2.0180837899447017e-07,
+      "tr_loss": 0.1831,
+      "froz": 0.0417,
+      "ft_head": 0.0428,
+      "ft_full": 0.0429
+    }
+  ],
+  "frozen": {
+    "drone_rover": {
+      "clean": {
+        "u": 0.0002,
+        "med_al": 0.0003,
+        "aff_al": 0.0002,
+        "scale_ratio": 0.9999,
+        "conf_al": 0.982
+      },
+      "glare_only": {
+        "u": 0.0437,
+        "med_al": 0.023,
+        "aff_al": 0.0168,
+        "scale_ratio": 1.0528,
+        "conf_al": 0.9419
+      },
+      "shadow_only": {
+        "u": 0.0393,
+        "med_al": 0.0282,
+        "aff_al": 0.0211,
+        "scale_ratio": 1.0524,
+        "conf_al": 0.9738
+      },
+      "both": {
+        "u": 0.0499,
+        "med_al": 0.0378,
+        "aff_al": 0.0258,
+        "scale_ratio": 1.0502,
+        "conf_al": 1.0409
+      }
+    },
+    "lunar": {
+      "clean": {
+        "u": 0.0001,
+        "med_al": 0.0002,
+        "aff_al": 0.0001,
+        "scale_ratio": 1.0,
+        "conf_al": 0.9869
+      },
+      "glare_only": {
+        "u": 0.0247,
+        "med_al": 0.0193,
+        "aff_al": 0.0126,
+        "scale_ratio": 0.9876,
+        "conf_al": 0.8255
+      },
+      "shadow_only": {
+        "u": 0.0179,
+        "med_al": 0.0148,
+        "aff_al": 0.0106,
+        "scale_ratio": 0.9991,
+        "conf_al": 0.7779
+      },
+      "both": {
+        "u": 0.0464,
+        "med_al": 0.041,
+        "aff_al": 0.017,
+        "scale_ratio": 0.9754,
+        "conf_al": 0.7737
+      }
+    },
+    "other_multi_view": {
+      "clean": {
+        "u": 0.0002,
+        "med_al": 0.0002,
+        "aff_al": 0.0002,
+        "scale_ratio": 1.0,
+        "conf_al": 1.0025
+      },
+      "glare_only": {
+        "u": 0.0631,
+        "med_al": 0.0564,
+        "aff_al": 0.0752,
+        "scale_ratio": 0.9978,
+        "conf_al": 0.6843
+      },
+      "shadow_only": {
+        "u": 0.0647,
+        "med_al": 0.0539,
+        "aff_al": 0.0692,
+        "scale_ratio": 1.0169,
+        "conf_al": 0.7407
+      },
+      "both": {
+        "u": 0.0914,
+        "med_al": 0.084,
+        "aff_al": 0.093,
+        "scale_ratio": 0.9972,
+        "conf_al": 0.8625
+      }
+    },
+    "terrestrial_example": {
+      "clean": {
+        "u": 0.0002,
+        "med_al": 0.0002,
+        "aff_al": 0.0002,
+        "scale_ratio": 1.0001,
+        "conf_al": 0.8979
+      },
+      "glare_only": {
+        "u": 0.0633,
+        "med_al": 0.1087,
+        "aff_al": 0.0736,
+        "scale_ratio": 0.8916,
+        "conf_al": 1.3825
+      },
+      "shadow_only": {
+        "u": 0.0591,
+        "med_al": 0.0912,
+        "aff_al": 0.0711,
+        "scale_ratio": 0.934,
+        "conf_al": 1.102
+      },
+      "both": {
+        "u": 0.0807,
+        "med_al": 0.1174,
+        "aff_al": 0.0859,
+        "scale_ratio": 0.9002,
+        "conf_al": 1.1405
+      }
+    }
+  },
+  "ft_head": {
+    "drone_rover": {
+      "clean": {
+        "u": 0.0024,
+        "med_al": 0.0023,
+        "aff_al": 0.0013,
+        "scale_ratio": 0.9993,
+        "conf_al": 1.029
+      },
+      "glare_only": {
+        "u": 0.043,
+        "med_al": 0.0222,
+        "aff_al": 0.0165,
+        "scale_ratio": 1.0515,
+        "conf_al": 0.888
+      },
+      "shadow_only": {
+        "u": 0.039,
+        "med_al": 0.0272,
+        "aff_al": 0.0208,
+        "scale_ratio": 1.0516,
+        "conf_al": 0.9394
+      },
+      "both": {
+        "u": 0.0484,
+        "med_al": 0.0364,
+        "aff_al": 0.0254,
+        "scale_ratio": 1.0492,
+        "conf_al": 0.9919
+      }
+    },
+    "lunar": {
+      "clean": {
+        "u": 0.0008,
+        "med_al": 0.0006,
+        "aff_al": 0.0006,
+        "scale_ratio": 0.9996,
+        "conf_al": 0.8616
+      },
+      "glare_only": {
+        "u": 0.0242,
+        "med_al": 0.0189,
+        "aff_al": 0.0123,
+        "scale_ratio": 0.9883,
+        "conf_al": 0.8231
+      },
+      "shadow_only": {
+        "u": 0.0178,
+        "med_al": 0.0147,
+        "aff_al": 0.0105,
+        "scale_ratio": 0.9991,
+        "conf_al": 0.776
+      },
+      "both": {
+        "u": 0.0454,
+        "med_al": 0.0403,
+        "aff_al": 0.0169,
+        "scale_ratio": 0.9766,
+        "conf_al": 0.7689
+      }
+    },
+    "other_multi_view": {
+      "clean": {
+        "u": 0.0108,
+        "med_al": 0.0044,
+        "aff_al": 0.0039,
+        "scale_ratio": 1.0092,
+        "conf_al": 1.0338
+      },
+      "glare_only": {
+        "u": 0.0619,
+        "med_al": 0.0565,
+        "aff_al": 0.0723,
+        "scale_ratio": 1.0035,
+        "conf_al": 0.6774
+      },
+      "shadow_only": {
+        "u": 0.0664,
+        "med_al": 0.0542,
+        "aff_al": 0.0675,
+        "scale_ratio": 1.0206,
+        "conf_al": 0.7158
+      },
+      "both": {
+        "u": 0.0914,
+        "med_al": 0.084,
+        "aff_al": 0.0923,
+        "scale_ratio": 1.0036,
+        "conf_al": 0.8482
+      }
+    },
+    "terrestrial_example": {
+      "clean": {
+        "u": 0.0063,
+        "med_al": 0.0056,
+        "aff_al": 0.0049,
+        "scale_ratio": 0.9974,
+        "conf_al": 0.4248
+      },
+      "glare_only": {
+        "u": 0.0628,
+        "med_al": 0.1008,
+        "aff_al": 0.0704,
+        "scale_ratio": 0.8992,
+        "conf_al": 1.354
+      },
+      "shadow_only": {
+        "u": 0.0586,
+        "med_al": 0.0861,
+        "aff_al": 0.0693,
+        "scale_ratio": 0.9398,
+        "conf_al": 1.0201
+      },
+      "both": {
+        "u": 0.0793,
+        "med_al": 0.109,
+        "aff_al": 0.0827,
+        "scale_ratio": 0.9098,
+        "conf_al": 1.0376
+      }
+    }
+  },
+  "ft_full": {
+    "drone_rover": {
+      "clean": {
+        "u": 0.0025,
+        "med_al": 0.0023,
+        "aff_al": 0.0013,
+        "scale_ratio": 0.9988,
+        "conf_al": 1.0061
+      },
+      "glare_only": {
+        "u": 0.0429,
+        "med_al": 0.0222,
+        "aff_al": 0.0165,
+        "scale_ratio": 1.0514,
+        "conf_al": 0.8797
+      },
+      "shadow_only": {
+        "u": 0.0387,
+        "med_al": 0.0272,
+        "aff_al": 0.0209,
+        "scale_ratio": 1.0512,
+        "conf_al": 0.9359
+      },
+      "both": {
+        "u": 0.0483,
+        "med_al": 0.0364,
+        "aff_al": 0.0254,
+        "scale_ratio": 1.0492,
+        "conf_al": 0.9792
+      }
+    },
+    "lunar": {
+      "clean": {
+        "u": 0.0011,
+        "med_al": 0.0007,
+        "aff_al": 0.0006,
+        "scale_ratio": 0.9992,
+        "conf_al": 0.8753
+      },
+      "glare_only": {
+        "u": 0.024,
+        "med_al": 0.0189,
+        "aff_al": 0.0124,
+        "scale_ratio": 0.9889,
+        "conf_al": 0.8232
+      },
+      "shadow_only": {
+        "u": 0.0177,
+        "med_al": 0.0147,
+        "aff_al": 0.0105,
+        "scale_ratio": 0.9986,
+        "conf_al": 0.7775
+      },
+      "both": {
+        "u": 0.0454,
+        "med_al": 0.0403,
+        "aff_al": 0.0169,
+        "scale_ratio": 0.9769,
+        "conf_al": 0.7706
+      }
+    },
+    "other_multi_view": {
+      "clean": {
+        "u": 0.0128,
+        "med_al": 0.0043,
+        "aff_al": 0.0037,
+        "scale_ratio": 1.0112,
+        "conf_al": 1.0201
+      },
+      "glare_only": {
+        "u": 0.0618,
+        "med_al": 0.0565,
+        "aff_al": 0.0725,
+        "scale_ratio": 1.006,
+        "conf_al": 0.6705
+      },
+      "shadow_only": {
+        "u": 0.0665,
+        "med_al": 0.0542,
+        "aff_al": 0.0675,
+        "scale_ratio": 1.0207,
+        "conf_al": 0.7099
+      },
+      "both": {
+        "u": 0.0919,
+        "med_al": 0.084,
+        "aff_al": 0.0924,
+        "scale_ratio": 1.0058,
+        "conf_al": 0.845
+      }
+    },
+    "terrestrial_example": {
+      "clean": {
+        "u": 0.0057,
+        "med_al": 0.0056,
+        "aff_al": 0.0051,
+        "scale_ratio": 0.9995,
+        "conf_al": 0.3992
+      },
+      "glare_only": {
+        "u": 0.0621,
+        "med_al": 0.1006,
+        "aff_al": 0.0705,
+        "scale_ratio": 0.9016,
+        "conf_al": 1.3202
+      },
+      "shadow_only": {
+        "u": 0.0586,
+        "med_al": 0.0861,
+        "aff_al": 0.0694,
+        "scale_ratio": 0.9408,
+        "conf_al": 1.0211
+      },
+      "both": {
+        "u": 0.079,
+        "med_al": 0.1088,
+        "aff_al": 0.0826,
+        "scale_ratio": 0.9118,
+        "conf_al": 1.0235
+      }
+    }
+  }
+}

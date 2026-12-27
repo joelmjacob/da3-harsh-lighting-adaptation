@@ -1,0 +1,48 @@
+{
+  "lunar_real_eval": {
+    "frozen": {
+      "std_ratio": 1.0,
+      "mid_diff": 0.0,
+      "harsh_diff": 0.0,
+      "conf_sh_mid": 1.1432,
+      "conf_gl_mid": 1.0415
+    },
+    "step5a_anchored": {
+      "std_ratio": 0.9983,
+      "mid_diff": 0.0011,
+      "harsh_diff": 0.0017,
+      "conf_sh_mid": 1.1341,
+      "conf_gl_mid": 1.0443
+    },
+    "step5b_realistic": {
+      "std_ratio": 0.992,
+      "mid_diff": 0.0014,
+      "harsh_diff": 0.0016,
+      "conf_sh_mid": 1.093,
+      "conf_gl_mid": 1.037
+    }
+  },
+  "perspective_real": {
+    "frozen": {
+      "std_ratio": 1.0,
+      "mid_diff": 0.0,
+      "harsh_diff": 0.0,
+      "conf_sh_mid": 1.3321,
+      "conf_gl_mid": 0.9089
+    },
+    "step5a_anchored": {
+      "std_ratio": 0.9956,
+      "mid_diff": 0.005,
+      "harsh_diff": 0.0093,
+      "conf_sh_mid": 1.3329,
+      "conf_gl_mid": 0.9028
+    },
+    "step5b_realistic": {
+      "std_ratio": 0.989,
+      "mid_diff": 0.008,
+      "harsh_diff": 0.0109,
+      "conf_sh_mid": 1.3241,
+      "conf_gl_mid": 0.9281
+    }
+  }
+}
