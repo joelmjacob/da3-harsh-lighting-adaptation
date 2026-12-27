@@ -80,7 +80,7 @@ Evaluated on **30 real NASA LROC NAC lunar collapse pits/craters** (`F1nnSBK/lun
 ## Quickstart: Standalone Inference & 3D `.glb` Export
 
 1. Clone [Depth-Anything-3](https://github.com/ByteDance-Seed/Depth-Anything-3) and install dependencies (`pip install -r requirements.txt`).
-2. Download the release checkpoint (`track1_step5a_anchored_best.pt`) and run:
+2. Download the release checkpoint (`track1_step5a_anchored_best.pt` (https://github.com/joelmjacob/da3-harsh-lighting-adaptation/releases/download/v1.0/track1_step5a_anchored_best.pt)) and run:
 
 ```bash
 # Single image, folder of frames, or MP4 video -> exports scene.glb + mini_npz + preview.png
