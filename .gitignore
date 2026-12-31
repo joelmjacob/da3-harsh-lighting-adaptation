@@ -1,7 +1,20 @@
+# Python & caches
 __pycache__/
-*.pyc
-.DS_Store
-*.pt
+*.py[cod]
+.ipynb_checkpoints/
+
+# ModelSim / Questa simulation outputs
+sim/work/
+work/
+transcript
+*.wlf
+*.vcd
+
+# Large datasets, model caches, media, and generated outputs
+cache/
+data/
+Depth-Anything-3/
+results/
 *.pth
 *.safetensors
 *.glb
@@ -9,3 +22,18 @@ __pycache__/
 *.mp4
 *.zip
 *.7z
+
+# Large checkpoints (distribute via GitHub Releases), keep tiny Track A-2 folded ckpt (61.7 KB)
+*.pt
+!checkpoints/trackA2_hw_conf_only_folded.pt
+
+# Full-frame generated RTL regression vectors (regenerate via sim/export_extra_vectors.py)
+hw_golden/vectors/*_fx.npz
+hw_golden/vectors/eth3d_v0_*.mem
+hw_golden/vectors/lunar_pit_*.mem
+hw_golden/vectors/corner_v0_*.mem
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.bak

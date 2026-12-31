@@ -17,3 +17,4 @@ evo
 e3nn
 requests
 moviepy==1.0.3
+scipy

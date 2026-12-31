@@ -1,89 +1,90 @@
-# Harsh-Lighting Adaptation & Calibration for Depth Anything 3 (DA3-BASE)
+# Harsh-Lighting Adaptation & Streaming FPGA IP Core for Depth Anything 3 (`DA3-BASE`)
 
-Edge-efficient adaptation of **Depth Anything 3 (`DA3-BASE`)** for robotics, drone, and orbital perception under severe specular glare and cast shadows—keeping the `86.6M` DinoV2 backbone and camera encoder/decoder frozen while training a clean-anchored `DualDPT` head (`15.39M`) and a `48.5K`-parameter physics-cued `GlareShadowRefiner`.
+Edge-efficient adaptation and **simulation-verified FPGA RTL IP core** for **Depth Anything 3 (`DA3-BASE`)** under severe specular glare and cast shadows — spanning:
 
-Trained and benchmarked end-to-end on a single **free Tesla T4 GPU (`< 3.1 GB` peak VRAM, `~153 ms/frame` multi-view inference)**, with a standalone CLI exporting interactive 3D `.glb` point clouds.
-
----
-
-## Key Engineering Findings
-
-1. **Shadows—not glare—drive depth collapse in `DA3-BASE`:** Diagnostic ablations showed hard cast shadows account for ~93% of global scale drift, accompanied by severe confidence overestimation inside dark pixels (`conf(sh/mid) = 1.14` on real lunar pits and `1.33` on real perspective scenes).
-2. **Clean-frame anchoring prevents drift without collapsing dynamic range:** Pinning 25% of every gradient-accumulated step (`GRAD_ACCUM=8`) to frozen clean teacher outputs cut clean-image drift by 70–85% across all four domains while beating frozen `DA3-BASE` on both **Legacy Hard Ovals (`-5.6%`)** and **Realistic Lighting (`-4.8%`)**.
-3. **Harsher localised corruptions generalise better than mild ones:** `step5a_anchored` (trained on harsh localised shadow/glare dropouts) beat `step5b_realistic` even on the unseen Realistic Lighting benchmark (`0.0397` vs `0.0414`).
-4. **Honest external LiDAR verification (ETH3D, 27 scenes):** Against survey-grade laser-scanner ground truth, `step5a_anchored` improved all 4 metrics across every regime on strictly unseen scenes and lowered physical uncertainty error (`LiDAR ConfAl`) across all 6 test splits. A Phase-2 single-domain LiDAR fine-tune (`step9_lidar_sup`) further improved `LiDAR ConfAl` (`0.7905 -> 0.7547`) but caused `6.4x` out-of-domain forgetting on outdoor colour scenes (`SOH`), confirming why multi-domain clean anchoring is essential.
+1. **Software Adaptation Study (`v1.0`):** Clean-anchored `DualDPT` fine-tuning + physics-cued `GlareShadowRefiner` (`48.5K` params) on a single T4 GPU (`< 3.1 GB` VRAM, `~153 ms/frame`), with standalone `.glb` export CLI.
+2. **Hardware-Native Co-Design & FPGA IP Core (`v2.0` / `v1.0.0-sim`):** Bit-true pure-integer `W8A12_Q4.8` **3-mode streaming SystemVerilog IP core** (`glare_shadow_conf_calib_top`, `0` DDR frame barriers, exact depth pass-through, runtime-loadable `2,889` params via AXI4-Lite CSRs), verified **`0-LSB EXACT`** across **`1,654,724` pixel checks** in ModelSim Intel FPGA Starter Edition 2020.1 (`0` lint warnings, `0` protocol errors).
 
 ---
 
-## Architecture & Compute Budget
+## Algorithm Flowchart & Hardware Architecture
 
-| Component | Status | Parameters | Role |
-| :--- | :--- | :---: | :--- |
-| `DinoV2` Backbone | Frozen | `86.58M` | Preserves pretrained 3D visual priors |
-| `CameraEnc` + `CameraDec` | Frozen | `33.40M` | Preserves multi-view pose & ray geometry |
-| `DualDPT` Depth Head | Fine-tuned (`LR=4e-6`) | `15.39M` | Recovers spatial depth context under shadows/glare |
-| `GlareShadowRefiner` | Trained (`LR=5e-4`) | `48.5K` | Multi-scale dilated residual depth + confidence calibration from illumination cues |
+![Algorithm Flowchart](docs/diagrams/algorithm_flowchart.png)
 
-* **Training Footprint (`step5a_anchored`):** `2.46 GB` peak VRAM, `300.5s` (`80` steps x `8` micro-steps) on a single T4 GPU.
-* **Inference Speed:** `~153 ms/frame` on warmed-up T4 (`1.22s` for 8 views at `280x504`); `~13 ms` overhead on stereo pairs (`0.198s -> 0.211s`) via a reversible PyTorch forward hook inside native `DepthAnything3.inference()`.
+![Hardware Architecture Block Diagram](docs/diagrams/hardware_architecture.png)
+
+*(Vector `.svg` versions are included in [`docs/diagrams/`](docs/diagrams/).)*
 
 ---
 
-## Quantitative Results
+## Track A-2 Hardware Co-Design & Verified FPGA IP Core (`v1.0.0-sim`)
 
-### 1. Multi-Domain 2x3 Cross-Benchmark (`sel_score` = `0.7 * MedAl + 0.3 * U`, 4 Domains Equal, Lower Better)
+### Why a New Hardware-Native Architecture?
+Auditing the `v1` software `GlareShadowRefiner` (`48.5K` params) revealed it required `6.76 GMAC/frame`, `6× GroupNorm + exact median()` (`7` DDR frame barriers), and `27.1M GELU/frame` — while `91.6%` of `v1`'s `sel_score` gain came from `DualDPT` fine-tuning rather than the refiner. **Track A-2** replaces it with a streaming-native, BN-folded, `ReLU6`-bounded, `2,889`-parameter IP core (`0` DDR barriers in video mode, exact `d_out == d_in` depth pass-through after Phase 2 pruned the near-identity depth head).
 
-| Model | Realistic Lighting (`sel_score`) | vs Frozen | Legacy Hard Oval (`sel_score`) | vs Frozen |
+### Verified IP Core Performance (`@ 200 MHz`, ModelSim 2020.1)
+
+| Mode / Benchmark | Resolution | Latency | Frame Time / Throughput | Verification |
+| :--- | :---: | :---: | :---: | :---: |
+| **Mode 0:** Bypass + 4b Flags | `504×266..504` | `508 cyc` (`2.54 µs`) | `II = 1.00` (`200 Mpx/s`) | **`0-LSB EXACT`** |
+| **Mode 1:** Analytic Opt 4 (0-ML) | `504×266..504` | `508 cyc` (`2.54 µs`) | `II = 1.00` (`200 Mpx/s`) | **`0-LSB EXACT`** |
+| **Mode 2:** Track A-2 CNN (`eth3d_v0`) | `504×266` | `218,782 cyc` (`1.094 ms`) | `8.81 ms` (`113.5 fps`) | **`0-LSB EXACT`** |
+| **Mode 2:** Track A-2 CNN (`corner_v0`) | `504×280` | `218,782 cyc` (`1.094 ms`) | `9.23 ms` (`108.3 fps`) | **`0-LSB EXACT`** |
+| **Mode 2:** Track A-2 CNN (`lunar_pit`) | `504×504` | `218,782 cyc` (`1.094 ms`) | `15.98 ms` (`62.6 fps`) | **`0-LSB EXACT`** |
+
+* **On-Chip Budget (`H_MAX = W_MAX = 504`, `161` `INT8×INT12` mults):**
+  * **Default (`EXTRA_BANKS=1, INCLUDE_DEPTH_FIFO=1, SKIP_ROWS_CAP=42`):** `559.47 KB` (`124.3` logical BRAM36k)
+  * **Compact (`EXTRA_BANKS=0, INCLUDE_DEPTH_FIFO=0, SKIP_ROWS_CAP=40`):** `472.85 KB` (`105.1` logical BRAM36k, `-15.5%`)
+* **Strict Lint & Verification:** `vlog -sv -lint` **`0` errors / `0` warnings** across 16 RTL + 3 TB modules; **8/8** unit tests; **16/16** top-level checks in both Default & Compact configs (CSR `wstrb`/`RO`/`W1C`/`CUE_THRESH`/`ANALYTIC_GAIN`, bursty backpressure, odd `21×19`, multi-frame auto `hist64`, mid-frame `soft_reset`, `overflow_sticky` fault injection, full `2,889`-param CSR reload); **`0` protocol errors** on `sim/axi_protocol_checker.sv`.
+* **Fixed-Point vs. FP32 Accuracy (`W8A12_Q4.8`):** `c_rel p99 = 1.66%–1.93%`, `min Spearman ρ = 0.9954–0.9996`, `0` NaN/Inf, peak accumulator `479,206` (`INT24` signed).
+
+### Track A-2 Scientific Evaluation & Honest Limitations (Unified BT.709, Colab T4)
+
+| Model | Unseen ETH3D Clean `ConfAl` / `AUSE` ↓ | Unseen Real `ConfAl` / `AUSE` ↓ | Unseen Hard Oval `ConfAl` / `AUSE` ↓ | Lunar `sh/mid` ↓ | `persp` `out_env_Δ` ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Frozen `DA3-BASE` | `0.7905 / 0.4960` | `0.8705 / 0.4336` | `0.8002 / 0.3184` | `1.1333` | `0.00000` |
+| Option 4 (Mode 1) | `0.8263 / 0.5218` | `0.8865 / 0.4750` | `0.8294 / 0.4292` | **`0.7667`** | `0.00000` |
+| `v1_step5a` (ref) | `0.7741 / 0.4678` | `0.8575 / 0.4221` | `0.7843 / 0.3082` | `1.1239` | `0.06250` |
+| **`Track A-2 conf_only` (Mode 2)** | **`0.7798 / 0.4715`** | **`0.8415`** / `0.4511` | **`0.7556`** / `0.3400` | `1.1373` | **`0.00000`** |
+
+![Track A-2 evaluation summary](assets/trackA2_summary.png)
+
+* **Honest limitation:** `Track A-2 conf_only` improves `ConfAl` across all 6 ETH3D splits and multi-domain `AUSE` (`0.3358 / 0.3010` vs. Frozen `0.3377 / 0.3067`), but **regresses `AUSE` on corrupted unseen ETH3D** vs. Frozen and `v1_step5a`. A Phase 1.5 ground-truth diagnostic (`phase1b_conf_calib_hw.ipynb`, rejected as golden model) showed raw RGB illumination cues correlate weakly with LiDAR depth error (`|ρ| ≤ 0.099`), while `log_raw_conf` (`-0.307`) and `log_d_rel_mean` (`+0.181`) dominate. Because weights hot-load via CSRs `0x1C/0x20`, future stronger checkpoints drop in with zero re-synthesis.
+
+### Quick Reproduce (ModelSim Intel FPGA Starter Edition 2020.1)
+
+```powershell
+# Default suite (~95s): strict lint + 8 unit tests + Default & Compact top-level configs
+powershell -ExecutionPolicy Bypass -File sim\run_modelsim.ps1
+
+# Optional: regenerate full-frame vectors (504x266, 504x504, 504x280) & run full-frame regression
+python sim\export_extra_vectors.py
+powershell -ExecutionPolicy Bypass -File sim\run_modelsim.ps1 -FullFrame
+```
+
+Full datasheet, CSR map, C99/Python drivers, and SDC integration checklist: **[`docs/IP_INTEGRATION_GUIDE.md`](docs/IP_INTEGRATION_GUIDE.md)**.
+
+---
+
+## `v1.0` Software Adaptation Results (`step5a_anchored` vs. Frozen `DA3-BASE`)
+
+*(Preserved from the original software study — trained on a single T4 GPU, `2.46 GB` peak VRAM, `300.5s`.)*
+
+| Model | Realistic Lighting (`sel_score` ↓) | vs Frozen | Legacy Hard Oval (`sel_score` ↓) | vs Frozen |
 | :--- | :---: | :---: | :---: | :---: |
 | **Frozen `DA3-BASE`** | `0.0417` | — | `0.0568` | — |
-| **`step5a_anchored` (Release)** | **`0.0397`** | **`-4.8%`** | **`0.0536`** | **`-5.6%`** |
+| **`step5a_anchored` (`v1.0`)** | **`0.0397`** | **`-4.8%`** | **`0.0536`** | **`-5.6%`** |
 | `step5b_realistic` | `0.0414` | `-0.7%` | `0.0566` | `-0.4%` |
 
 ![Multi-domain summary](assets/step5a_anchored_summary.png)
-
-### 2. Real Unpaired Harsh-Lighting Verification (Zero Synthetic Overlays)
-
-Evaluated on **30 real NASA LROC NAC lunar collapse pits/craters** (`F1nnSBK/lunar-pits-dataset` test split) and real high-contrast perspective scenes (`eth3d_electro`, `SOH`):
-
-| Group | Model | `std_ratio` (Target ~1.0) | `mid_Δ` | `harsh_Δ` | `conf(sh/mid)` ↓ | `conf(gl/mid)` ↓ |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Real Lunar Pits (`n=30`)** | Frozen `DA3-BASE` | `1.0000` | `0.0000` | `0.0000` | `1.1432` | `1.0415` |
-| **Real Lunar Pits (`n=30`)** | `step5a_anchored` | **`0.9983`** | `0.0011` | `0.0017` | `1.1341` | `1.0443` |
-| **Real Lunar Pits (`n=30`)** | `step5b_realistic` | `0.9920` | `0.0014` | `0.0016` | **`1.0930`** | **`1.0370`** |
-| **Real Perspective (`n=2`)** | Frozen `DA3-BASE` | `1.0000` | `0.0000` | `0.0000` | `1.3321` | `0.9089` |
-| **Real Perspective (`n=2`)** | `step5a_anchored` | **`0.9956`** | `0.0050` | `0.0093` | `1.3329` | **`0.9028`** |
-
 ![Real unpaired lunar and perspective visuals](assets/step6_real_eval_visuals.png)
-
-### 3. ETH3D Laser-Scanner Metric Ground Truth (Strictly Unseen Scenes, `n=6`) & Forgetting Ablation
-
-| Regime | Model | `AbsRel` ↓ | `δ1 (<1.25)` ↑ | `RMSE (m)` ↓ | `LiDAR ConfAl` ↓ |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **`clean`** | Frozen `DA3-BASE` | `0.0646` | `92.10%` | `1.1576` | `0.7905` |
-| **`clean`** | **`step5a_anchored`** | **`0.0638`** | **`92.22%`** | **`1.1472`** | `0.7741` |
-| **`clean`** | `step9_lidar_sup` | `0.0657` | `92.12%` | `1.1552` | **`0.7547`** |
-| **`realistic_both`** | Frozen `DA3-BASE` | `0.0704` | `91.32%` | `1.2914` | `0.8722` |
-| **`realistic_both`** | **`step5a_anchored`** | **`0.0700`** | `91.33%` | `1.2887` | `0.8610` |
-| **`realistic_both`** | `step9_lidar_sup` | `0.0703` | **`91.38%`** | **`1.2882`** | **`0.8526`** |
-| **`hard_oval_both`** | Frozen `DA3-BASE` | `0.0726` | `88.82%` | `1.3195` | `0.8003` |
-| **`hard_oval_both`** | **`step5a_anchored`** | **`0.0722`** | `88.93%` | **`1.3160`** | `0.7843` |
-| **`hard_oval_both`** | `step9_lidar_sup` | `0.0732` | **`89.05%`** | `1.3201` | **`0.7758`** |
-
-**Cross-Domain Outdoor Forgetting Check (`SOH`, `MedAl` vs Frozen Clean):**
-* `step5a_anchored`: `clean = 0.0107`, `harsh = 0.1273` (vs Frozen `0.1450`), `std_ratio = 0.9977`
-* `step9_lidar_sup` (21 grayscale ETH3D scenes only): `clean = 0.0688`, `harsh = 0.1551`, `std_ratio = 0.9610`
-
 ![ETH3D LiDAR ground-truth comparison](assets/step8_eth3d_lidar_gt_visuals.png)
+![Frozen vs Adapted 3D GLB comparison](assets/step7_glb_comparison_preview.png)
 
----
-
-## Quickstart: Standalone Inference & 3D `.glb` Export
-
-1. Clone [Depth-Anything-3](https://github.com/ByteDance-Seed/Depth-Anything-3) and install dependencies (`pip install -r requirements.txt`).
-2. Download the release checkpoint (`track1_step5a_anchored_best.pt` (https://github.com/joelmjacob/da3-harsh-lighting-adaptation/releases/download/v1.0/track1_step5a_anchored_best.pt)) and run:
+### Standalone `v1.0` Inference & 3D `.glb` Export
+Download [`track1_step5a_anchored_best.pt`](https://github.com/joelmjacob/da3-harsh-lighting-adaptation/releases/download/v1.0/track1_step5a_anchored_best.pt) and run:
 
 ```bash
-# Single image, folder of frames, or MP4 video -> exports scene.glb + mini_npz + preview.png
 python scripts/infer_da3_adapted.py \
   --input /path/to/images_or_video.mp4 \
   --checkpoint /path/to/track1_step5a_anchored_best.pt \
@@ -92,19 +93,26 @@ python scripts/infer_da3_adapted.py \
   --max_frames 8
 ```
 
-![Frozen vs Adapted 3D GLB comparison](assets/step7_glb_comparison_preview.png)
-
 ---
 
 ## Repository Structure
 
 ```text
 ├── README.md
+├── .gitignore
 ├── requirements.txt
-├── scripts/
-│   └── infer_da3_adapted.py      # Self-contained inference & 3D .glb export CLI
-├── assets/                       # Curated benchmark, real-lunar, and LiDAR error figures
-└── reports/                      # Raw JSON evaluation logs (Steps 5a, 5b, 6, 8, 9)
+├── rtl/                  # 16 vendor-agnostic IEEE 1800-2012 SV modules + filelist.f + README.md
+├── sim/                  # ModelSim 2020.1 runner, Makefile, AXI protocol checker, unit & top TBs
+├── drivers/              # Bare-metal C99 CSR header + Python/PYNQ/cosim driver
+├── constraints/          # Generic 200 MHz SDC timing-constraint template
+├── docs/                 # IP_INTEGRATION_GUIDE.md + SVG/PNG algorithm & hardware diagrams
+├── hw_refiner/           # Track A-2 PyTorch model, cues, losses, and bit-true W8A12_Q4.8 golden model
+├── hw_golden/            # Frozen .mem weights, LUT ROMs, config.json, smoke & odd vectors
+├── checkpoints/          # Compact folded Track A-2 checkpoint (61.7 KB)
+├── notebooks/            # Colab T4 training & Phase 1.5 ablation notebooks
+├── scripts/              # v1.0 standalone inference & .glb export CLI
+├── assets/               # Benchmark & Track A-2 evaluation figures
+└── reports/              # Raw JSON evaluation reports (Steps 5a, 5b, 6, 8, 9, Track A-2)
 ```
 
 ## Datasets & Attribution
