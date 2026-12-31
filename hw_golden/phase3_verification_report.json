@@ -1,0 +1,132 @@
+{
+  "config": "W8A12_Q4.8",
+  "acc_peaks": {
+    "stem": 210440,
+    "down": 429612,
+    "ctx0_dw": 130597,
+    "ctx0_pw": 164041,
+    "ctx1_dw": 217163,
+    "ctx1_pw": 337012,
+    "ctx2_dw": 141854,
+    "ctx2_pw": 326087,
+    "ctx3_dw": 307321,
+    "ctx3_pw": 164014,
+    "fuse": 479206,
+    "conf_head": 315999
+  },
+  "acc_min_signed_bits": 20,
+  "smoke_64x64": {
+    "source": "soh_realistic_harsh.npz[view=0, y=100:164, x=120:184]",
+    "ref_q8": -16,
+    "mode1_vs_fp32_abs_max": 0.03222,
+    "mode1_vs_fp32_rel_p99_pct": 0.916,
+    "mode1_vs_fp32_rel_max_pct": 1.991
+  },
+  "scenes": {
+    "corner_cases.npz": {
+      "shape": [
+        3,
+        280,
+        504
+      ],
+      "c_abs_max": 0.1637,
+      "c_abs_mean": 0.05575,
+      "c_rel_max_pct": 2.774,
+      "c_rel_p99_pct": 1.719,
+      "c_logit_max_err": 0.02602,
+      "c_logit_mean_err": 0.00974,
+      "spearman_min": null,
+      "flag_pct": {
+        "glare": 48.18,
+        "shadow": 35.6,
+        "edge": 32.59,
+        "clamp": 66.67
+      },
+      "acc_peak_max": 479206
+    },
+    "eth3d_electro_real.npz": {
+      "shape": [
+        2,
+        266,
+        504
+      ],
+      "c_abs_max": 0.02097,
+      "c_abs_mean": 0.00429,
+      "c_rel_max_pct": 2.555,
+      "c_rel_p99_pct": 1.658,
+      "c_logit_max_err": 0.02248,
+      "c_logit_mean_err": 0.00478,
+      "spearman_min": 0.995395,
+      "flag_pct": {
+        "glare": 24.15,
+        "shadow": 15.76,
+        "edge": 12.66,
+        "clamp": 0.0
+      },
+      "acc_peak_max": 414877
+    },
+    "lunar_real_pit.npz": {
+      "shape": [
+        1,
+        504,
+        504
+      ],
+      "c_abs_max": 0.072,
+      "c_abs_mean": 0.00965,
+      "c_rel_max_pct": 3.531,
+      "c_rel_p99_pct": 1.926,
+      "c_logit_max_err": 0.02911,
+      "c_logit_mean_err": 0.00361,
+      "spearman_min": 0.99964,
+      "flag_pct": {
+        "glare": 27.56,
+        "shadow": 21.17,
+        "edge": 4.52,
+        "clamp": 0.0
+      },
+      "acc_peak_max": 224147
+    },
+    "soh_real.npz": {
+      "shape": [
+        2,
+        280,
+        504
+      ],
+      "c_abs_max": 0.13945,
+      "c_abs_mean": 0.0122,
+      "c_rel_max_pct": 3.334,
+      "c_rel_p99_pct": 1.922,
+      "c_logit_max_err": 0.03205,
+      "c_logit_mean_err": 0.00483,
+      "spearman_min": 0.998874,
+      "flag_pct": {
+        "glare": 51.18,
+        "shadow": 2.32,
+        "edge": 20.19,
+        "clamp": 0.0
+      },
+      "acc_peak_max": 420407
+    },
+    "soh_realistic_harsh.npz": {
+      "shape": [
+        2,
+        280,
+        504
+      ],
+      "c_abs_max": 0.11083,
+      "c_abs_mean": 0.0088,
+      "c_rel_max_pct": 4.247,
+      "c_rel_p99_pct": 1.852,
+      "c_logit_max_err": 0.03736,
+      "c_logit_mean_err": 0.00428,
+      "spearman_min": 0.997625,
+      "flag_pct": {
+        "glare": 53.35,
+        "shadow": 5.69,
+        "edge": 13.04,
+        "clamp": 0.0
+      },
+      "acc_peak_max": 455853
+    }
+  }
+}

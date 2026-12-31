@@ -1,0 +1,35 @@
+{
+  "hw_budget_c8_c16": {
+    "H": 280,
+    "W": 504,
+    "params_folded": 2898,
+    "params_trainable": 3058,
+    "macs_M": 162.57,
+    "mac_units_30fps_200MHz": 24.4,
+    "weights_KB_i8": 2.83,
+    "lb_KB_i8": 202.78,
+    "lb_KB_i16": 405.56,
+    "bram36k_logical_i8": 45.7,
+    "bram36k_logical_i16": 91.4,
+    "rf_px": 57,
+    "ddr_barriers": 0
+  },
+  "hw_budget_conf_only": {
+    "H": 280,
+    "W": 504,
+    "params_folded": 2889,
+    "params_trainable": 3049,
+    "macs_M": 161.44,
+    "mac_units_30fps_200MHz": 24.2,
+    "weights_KB_i8": 2.82,
+    "lb_KB_i8": 198.84,
+    "lb_KB_i16": 397.69,
+    "bram36k_logical_i8": 44.8,
+    "bram36k_logical_i16": 89.6,
+    "rf_px": 57,
+    "ddr_barriers": 0
+  },
+  "fold_bn_max_depth_err": 1.1920928955078125e-07,
+  "fold_bn_max_conf_err": 2.384185791015625e-07,
+  "cpu_ms_per_frame": 152.84
+}

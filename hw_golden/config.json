@@ -1,0 +1,276 @@
+{
+  "ip_name": "glare_shadow_conf_calib_hw",
+  "checkpoint": "checkpoints/trackA2_hw_conf_only_folded.pt",
+  "checkpoint_sha256": "90CD33763539443A712F0E6B0D085BBF36DCB0EB453F3D2EEBDE6FD091C736A1",
+  "quant_config": {
+    "name": "W8A12_Q4.8",
+    "weights": "INT8 signed, per-layer power-of-2 w_fb",
+    "biases": "INT32 signed, aligned to (act_fb + w_fb)",
+    "activations": "INT12 signed Q4.8 (ReLU6 hidden in [0, 1536] == [0.0, 6.0]; pre-add pw_out INT12 [-2048, +2047] is provably lossless before h_lo+pw_out ReLU6 clamp)",
+    "accumulator": "INT24 signed recommended (measured peak=479,206, min_signed_bits=20)",
+    "rgb_in": "3x UINT8 (R, G, B)",
+    "depth_in_out": "UQ7.9 (16-bit unsigned, [0, 127.998], min clamp 1 LSB, exact pass-through)",
+    "conf_in_out": "UQ6.10 (16-bit unsigned, [0, 63.999])",
+    "c_logit": "INT13 signed Q3.10 clamped [-2560, +1024] == [-2.5, +1.0]",
+    "exp_lut": "257x UINT16 UQ4.12 over [-2.5, +1.5], step=1/64 (exact shift >>4; values 336..18357 fit in 15b; indices 0..224 used after clamp)",
+    "ln_m_lut": "129x UINT16 Q0.8 over ln(1+k/128), ln2_q=177 (values 0..177 fit in 8b; exported uniform 16b)",
+    "sqrt_lut": "256x UINT16 Q4.4-scaled (sqrt(k/256)*256, values 0..255 fit in 8b; exported uniform 16b)",
+    "hist_median": "64 bins on [-3.0, 5.0), bin_w=0.125=2^-3 (exact shift >>5), 256B LUTRAM; 1-frame lag in streaming Mode 2, or 2-pass/ext ref_log_d for single still frames",
+    "analytic_mode1": "b_sh_q8=141 (0.55), b_gl_q8=115 (0.45), min_mult_q8=64 (0.25), round-half-up >>8",
+    "hazard_flags": "4-bit sideband: [0]=glare(max_c>209), [1]=shadow(Y<46), [2]=edge(gr_q8>64), [3]=clamp(d<=1e-3 or c<=0)"
+  },
+  "geometry_limits": {
+    "H_MAX": 504,
+    "W_MAX": 504,
+    "odd_hw_supported": true,
+    "ddr_barriers": 0
+  },
+  "memory_budget_wmax_504": {
+    "weights_plus_bias_KB": 3.29,
+    "luts_KB_uniform16b": 1.25,
+    "hist_lutram_B": 256,
+    "skip_rows_hi_exact": 30,
+    "compute_line_buffers_12b_packed_KB": 307.12,
+    "compute_line_buffers_16b_aligned_KB": 409.5,
+    "sideband_fifo_30rows_36b_KB": 66.45,
+    "total_onchip_12b_KB": 378.12,
+    "total_onchip_16b_KB": 480.49,
+    "bram36k_compute_only_12b": 69.3,
+    "bram36k_compute_only_16b": 92.0,
+    "bram36k_total_with_sideband_12b": 84.0,
+    "bram36k_total_with_sideband_16b": 106.8,
+    "macs_per_frame_280x504_M": 161.44,
+    "macs_per_frame_504x504_M": 290.59,
+    "mac_units_30fps_200MHz_280x504": 24.2,
+    "mac_units_30fps_200MHz_504x504": 43.6
+  },
+  "axi_lite_csr_map": {
+    "0x00": "CTRL: [0]=start/en, [2:1]=mode (0=Bypass+Flags, 1=Analytic, 2=CNN), [3]=use_ext_ref_log_d, [4]=soft_reset",
+    "0x04": "STATUS: [0]=busy, [1]=frame_done, [2]=overflow_sticky, [3]=ref_valid",
+    "0x08": "FRAME_DIM: [15:0]=width (<=504), [31:16]=height (<=504)",
+    "0x0C": "CUE_THRESH: [7:0]=glare_u8(209), [15:8]=shadow_u8(46), [23:16]=edge_u8(64)",
+    "0x10": "ANALYTIC_GAIN: [8:0]=b_sh_q8(141), [17:9]=b_gl_q8(115), [26:18]=min_mult_q8(64)",
+    "0x14": "REF_LOG_D_EXT: [15:0]=signed Q4.8 external ref_log_d override (still-image mode)",
+    "0x18": "REF_LOG_D_OBS: [15:0]=last frame computed hist64 ref_log_d (read-only)",
+    "0x1C": "W_LOAD_ADDR: weight/bias BRAM write address (auto-increment on 0x20 write)",
+    "0x20": "W_LOAD_DATA: runtime-loadable weight/bias word (swappable checkpoints w/o resynth)"
+  },
+  "layers": [
+    {
+      "name": "stem.conv",
+      "w_shape": [
+        8,
+        6,
+        3,
+        3
+      ],
+      "b_shape": [
+        8
+      ],
+      "w_fb": 6,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 6,
+      "w_mem": "weights_mem/stem_conv_w.mem",
+      "b_mem": "weights_mem/stem_conv_b.mem"
+    },
+    {
+      "name": "down.conv",
+      "w_shape": [
+        16,
+        8,
+        2,
+        2
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 7,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 7,
+      "w_mem": "weights_mem/down_conv_w.mem",
+      "b_mem": "weights_mem/down_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.0.dw.conv",
+      "w_shape": [
+        16,
+        1,
+        3,
+        3
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 5,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 5,
+      "w_mem": "weights_mem/ctx_blocks_0_dw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_0_dw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.0.pw.conv",
+      "w_shape": [
+        16,
+        16,
+        1,
+        1
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 6,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 6,
+      "w_mem": "weights_mem/ctx_blocks_0_pw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_0_pw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.1.dw.conv",
+      "w_shape": [
+        16,
+        1,
+        3,
+        3
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 6,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 6,
+      "w_mem": "weights_mem/ctx_blocks_1_dw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_1_dw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.1.pw.conv",
+      "w_shape": [
+        16,
+        16,
+        1,
+        1
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 7,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 7,
+      "w_mem": "weights_mem/ctx_blocks_1_pw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_1_pw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.2.dw.conv",
+      "w_shape": [
+        16,
+        1,
+        3,
+        3
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 6,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 6,
+      "w_mem": "weights_mem/ctx_blocks_2_dw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_2_dw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.2.pw.conv",
+      "w_shape": [
+        16,
+        16,
+        1,
+        1
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 7,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 7,
+      "w_mem": "weights_mem/ctx_blocks_2_pw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_2_pw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.3.dw.conv",
+      "w_shape": [
+        16,
+        1,
+        3,
+        3
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 7,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 7,
+      "w_mem": "weights_mem/ctx_blocks_3_dw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_3_dw_conv_b.mem"
+    },
+    {
+      "name": "ctx_blocks.3.pw.conv",
+      "w_shape": [
+        16,
+        16,
+        1,
+        1
+      ],
+      "b_shape": [
+        16
+      ],
+      "w_fb": 6,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 6,
+      "w_mem": "weights_mem/ctx_blocks_3_pw_conv_w.mem",
+      "b_mem": "weights_mem/ctx_blocks_3_pw_conv_b.mem"
+    },
+    {
+      "name": "fuse.conv",
+      "w_shape": [
+        8,
+        22,
+        1,
+        1
+      ],
+      "b_shape": [
+        8
+      ],
+      "w_fb": 8,
+      "act_fb": 8,
+      "out_fb": 8,
+      "rshift": 8,
+      "w_mem": "weights_mem/fuse_conv_w.mem",
+      "b_mem": "weights_mem/fuse_conv_b.mem"
+    },
+    {
+      "name": "conf_head",
+      "w_shape": [
+        1,
+        8,
+        1,
+        1
+      ],
+      "b_shape": [
+        1
+      ],
+      "w_fb": 11,
+      "act_fb": 8,
+      "out_fb": 10,
+      "rshift": 9,
+      "w_mem": "weights_mem/conf_head_w.mem",
+      "b_mem": "weights_mem/conf_head_b.mem"
+    }
+  ]
+}
